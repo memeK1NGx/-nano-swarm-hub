@@ -77,8 +77,9 @@ interface Props {
 }
 
 export function SwarmVisualizer({ compact = false, highlight }: Props) {
-  const activeSwarm = useHub((s) => s.activeSwarm)
-  const focus: SwarmKey = highlight ?? activeSwarm
+  const activePanel = useHub((s) => s.activePanel)
+  const fallback: SwarmKey = activePanel === 'orchestrator' ? 'ui' : activePanel
+  const focus: SwarmKey = highlight ?? fallback
   const count = compact ? 80 : 260
 
   return (
