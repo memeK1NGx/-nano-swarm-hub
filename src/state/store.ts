@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 export type SwarmId = 'healer' | 'builder' | 'math' | 'ui'
+export type PanelId = 'orchestrator' | SwarmId
 
 export interface SwarmMetrics {
   id: SwarmId
@@ -12,10 +13,13 @@ export interface SwarmMetrics {
 }
 
 interface HubState {
-  activeSwarm: SwarmId
-  setActiveSwarm: (id: SwarmId) => void
+  activePanel: PanelId
+  setActivePanel: (id: PanelId) => void
   metrics: Record<SwarmId, SwarmMetrics>
   tick: () => void
+  /** Backwards-compat alias (was previously `activeSwarm`). */
+  activeSwarm: PanelId
+  setActiveSwarm: (id: PanelId) => void
 }
 
 const initialMetrics: Record<SwarmId, SwarmMetrics> = {
@@ -25,11 +29,14 @@ const initialMetrics: Record<SwarmId, SwarmMetrics> = {
   ui: { id: 'ui', name: 'UI/UX Core', tech: 'React + Three.js', activity: 68, tasks: 0, uptime: 0 },
 }
 
-export const useHub = create<HubState>((set) => ({
-  activeSwarm: 'healer',
-  setActiveSwarm: (id) => set({ activeSwarm: id }),
+export const useHub = create<HubState>((set, get) => ({
+  activePanel: 'orchestrator',
+  setActivePanel: (id) => set({ activePanel: id, activeSwarm: id }),
+  activeSwarm: 'orchestrator',
+  setActiveSwarm: (id) => set({ activePanel: id, activeSwarm: id }),
   metrics: initialMetrics,
-  tick: () =>
+  tick: () => {
+    void get
     set((state) => {
       const next = { ...state.metrics }
       ;(Object.keys(next) as SwarmId[]).forEach((k) => {
@@ -39,5 +46,6 @@ export const useHub = create<HubState>((set) => ({
         next[k] = { ...m, activity, uptime: m.uptime + 1 }
       })
       return { metrics: next }
-    }),
+    })
+  },
 }))

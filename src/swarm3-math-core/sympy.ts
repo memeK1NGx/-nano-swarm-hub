@@ -37,6 +37,8 @@ async function injectScript(src: string): Promise<void> {
 const PY_BOOTSTRAP = `
 import sympy as sp
 from sympy import Symbol, sympify, solve, diff, integrate, simplify, series, limit, Eq, latex
+from sympy import nsimplify, fibonacci, factor, expand
+from sympy import GoldenRatio
 
 x, y, z, t, n = sp.symbols('x y z t n')
 
@@ -48,7 +50,10 @@ def _nano_eval(src: str):
              "Eq": Eq, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan,
              "exp": sp.exp, "log": sp.log, "sqrt": sp.sqrt, "pi": sp.pi,
              "E": sp.E, "I": sp.I, "oo": sp.oo, "Rational": sp.Rational,
-             "Matrix": sp.Matrix}
+             "Matrix": sp.Matrix,
+             "nsimplify": nsimplify, "fibonacci": fibonacci,
+             "factor": factor, "expand": expand,
+             "GoldenRatio": GoldenRatio, "phi": GoldenRatio}
     if "=" in src and "==" not in src and not src.startswith(("solve(", "Eq(", "diff(", "integrate(", "simplify(", "series(", "limit(")):
         lhs, rhs = src.split("=", 1)
         eq = Eq(eval(lhs, local), eval(rhs, local))
