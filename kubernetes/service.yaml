@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: nano-swarm-hub
+  namespace: nano-swarm-hub
+  labels:
+    app.kubernetes.io/name: nano-swarm-hub
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: http
+      name: http
+  selector:
+    app.kubernetes.io/name: nano-swarm-hub
