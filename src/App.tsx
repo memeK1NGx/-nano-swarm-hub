@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Layout } from './components/Layout'
+import { PhiFade } from './components/PhiFade'
 import { HealerPanel } from './swarm1-healer/HealerPanel'
 import { BuilderPanel } from './swarm2-builder/BuilderPanel'
 import { MathCorePanel } from './swarm3-math-core/MathCorePanel'
@@ -16,10 +17,12 @@ function App() {
 
   return (
     <Layout>
-      {activeSwarm === 'healer' && <HealerPanel />}
-      {activeSwarm === 'builder' && <BuilderPanel />}
-      {activeSwarm === 'math' && <MathCorePanel />}
-      {activeSwarm === 'ui' && <UIUXPanel />}
+      <PhiFade keyId={activeSwarm}>
+        {activeSwarm === 'healer' && <HealerPanel />}
+        {activeSwarm === 'builder' && <BuilderPanel />}
+        {activeSwarm === 'math' && <MathCorePanel />}
+        {activeSwarm === 'ui' && <UIUXPanel />}
+      </PhiFade>
     </Layout>
   )
 }

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { PHI, GOLDEN_ANGLE_RAD, fib, fibonacciWord } from '../utils/phi'
 
 export type GeometryKind =
   | 'flower-of-life'
@@ -9,8 +10,9 @@ export type GeometryKind =
   | 'vesica'
   | 'platonic'
   | 'golden'
-
-const PHI = (1 + Math.sqrt(5)) / 2
+  | 'golden-angle'
+  | 'fibonacci-spiral'
+  | 'fibonacci-word'
 
 function CircleLines({
   x,
@@ -199,6 +201,168 @@ function GoldenSpiral() {
   )
 }
 
+function GoldenAnglePhyllotaxis() {
+  const groupRef = useRef<THREE.Group>(null)
+  const positions = useMemo(() => {
+    const N = 420
+    const scale = 0.09
+    const out = new Float32Array(N * 3)
+    for (let i = 0; i < N; i++) {
+      const theta = i * GOLDEN_ANGLE_RAD
+      const r = scale * Math.sqrt(i)
+      out[i * 3] = r * Math.cos(theta)
+      out[i * 3 + 1] = r * Math.sin(theta)
+      out[i * 3 + 2] = 0
+    }
+    return out
+  }, [])
+  const colors = useMemo(() => {
+    const N = positions.length / 3
+    const out = new Float32Array(N * 3)
+    for (let i = 0; i < N; i++) {
+      const t = i / N
+      out[i * 3] = 0.54 + 0.3 * Math.cos(t * Math.PI * 2)
+      out[i * 3 + 1] = 0.83
+      out[i * 3 + 2] = 0.6 + 0.35 * Math.sin(t * Math.PI * 2)
+    }
+    return out
+  }, [positions])
+  useFrame((state) => {
+    if (groupRef.current) {
+      groupRef.current.rotation.z = state.clock.elapsedTime * 0.05
+    }
+  })
+  const geom = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    return g
+  }, [positions, colors])
+  return (
+    <group ref={groupRef}>
+      <points>
+        <primitive object={geom} attach="geometry" />
+        <pointsMaterial size={0.08} vertexColors transparent opacity={0.9} />
+      </points>
+    </group>
+  )
+}
+
+function FibonacciSpiral() {
+  const { rectPts, arcPts } = useMemo(() => {
+    const rects: THREE.Vector3[] = []
+    const arcs: THREE.Vector3[] = []
+    let x = 0
+    let y = 0
+    let dir = 0
+    for (let i = 1; i <= 9; i++) {
+      const s = fib(i) * 0.15
+      const cx = dir === 0 ? x : dir === 1 ? x + s : dir === 2 ? x - s : x
+      const cy = dir === 0 ? y : dir === 1 ? y : dir === 2 ? y - s : y - s
+      rects.push(
+        new THREE.Vector3(cx, cy, 0),
+        new THREE.Vector3(cx + s, cy, 0),
+        new THREE.Vector3(cx + s, cy, 0),
+        new THREE.Vector3(cx + s, cy + s, 0),
+        new THREE.Vector3(cx + s, cy + s, 0),
+        new THREE.Vector3(cx, cy + s, 0),
+        new THREE.Vector3(cx, cy + s, 0),
+        new THREE.Vector3(cx, cy, 0),
+      )
+      const arcCx = dir === 0 ? cx + s : dir === 1 ? cx : dir === 2 ? cx + s : cx
+      const arcCy = dir === 0 ? cy : dir === 1 ? cy : dir === 2 ? cy + s : cy + s
+      const startAngle =
+        dir === 0 ? Math.PI : dir === 1 ? -Math.PI / 2 : dir === 2 ? 0 : Math.PI / 2
+      const segs = 48
+      for (let k = 0; k <= segs; k++) {
+        const a = startAngle + (Math.PI / 2) * (k / segs)
+        const nx = arcCx + s * Math.cos(a)
+        const ny = arcCy + s * Math.sin(a)
+        if (k > 0) {
+          arcs.push(
+            new THREE.Vector3(
+              arcCx + s * Math.cos(startAngle + (Math.PI / 2) * ((k - 1) / segs)),
+              arcCy + s * Math.sin(startAngle + (Math.PI / 2) * ((k - 1) / segs)),
+              0,
+            ),
+          )
+          arcs.push(new THREE.Vector3(nx, ny, 0))
+        }
+      }
+      if (dir === 0) {
+        x = cx + s
+        y = cy + s
+      } else if (dir === 1) {
+        x = cx
+        y = cy + s
+      } else if (dir === 2) {
+        x = cx
+        y = cy
+      } else {
+        x = cx + s
+        y = cy
+      }
+      dir = (dir + 1) % 4
+    }
+    const bb = new THREE.Box3()
+    rects.forEach((p) => bb.expandByPoint(p))
+    const center = bb.getCenter(new THREE.Vector3())
+    const recenter = (p: THREE.Vector3) => p.sub(center)
+    return {
+      rectPts: rects.map(recenter),
+      arcPts: arcs.map((p) => p.sub(center)),
+    }
+  }, [])
+  const rectGeom = useMemo(() => new THREE.BufferGeometry().setFromPoints(rectPts), [rectPts])
+  const arcGeom = useMemo(() => new THREE.BufferGeometry().setFromPoints(arcPts), [arcPts])
+  return (
+    <>
+      <lineSegments>
+        <primitive object={rectGeom} attach="geometry" />
+        <lineBasicMaterial color="#8a5cff" transparent opacity={0.45} />
+      </lineSegments>
+      <lineSegments>
+        <primitive object={arcGeom} attach="geometry" />
+        <lineBasicMaterial color="#ffb347" />
+      </lineSegments>
+    </>
+  )
+}
+
+function FibonacciWordFractal() {
+  const points = useMemo(() => {
+    const word = fibonacciWord(12)
+    const pts: THREE.Vector3[] = []
+    let x = 0
+    let y = 0
+    let angle = 0
+    const step = 0.04
+    pts.push(new THREE.Vector3(0, 0, 0))
+    for (let i = 0; i < word.length; i++) {
+      x += step * Math.cos(angle)
+      y += step * Math.sin(angle)
+      pts.push(new THREE.Vector3(x, y, 0))
+      if (word[i] === '0') {
+        if (i % 2 === 0) angle += Math.PI / 2
+        else angle -= Math.PI / 2
+      }
+    }
+    const bb = new THREE.Box3()
+    pts.forEach((p) => bb.expandByPoint(p))
+    const center = bb.getCenter(new THREE.Vector3())
+    const size = bb.getSize(new THREE.Vector3())
+    const scale = 4.5 / Math.max(size.x, size.y, 0.0001)
+    return pts.map((p) => new THREE.Vector3((p.x - center.x) * scale, (p.y - center.y) * scale, 0))
+  }, [])
+  const geom = useMemo(() => new THREE.BufferGeometry().setFromPoints(points), [points])
+  return (
+    <line>
+      <primitive object={geom} attach="geometry" />
+      <lineBasicMaterial color="#00f5d4" />
+    </line>
+  )
+}
+
 export function SacredGeometry({ kind }: { kind: GeometryKind }) {
   return (
     <Canvas camera={{ position: [0, 0, 6], fov: 55 }} gl={{ antialias: true }}>
@@ -209,6 +373,9 @@ export function SacredGeometry({ kind }: { kind: GeometryKind }) {
       {kind === 'vesica' && <Vesica />}
       {kind === 'platonic' && <Platonics />}
       {kind === 'golden' && <GoldenSpiral />}
+      {kind === 'golden-angle' && <GoldenAnglePhyllotaxis />}
+      {kind === 'fibonacci-spiral' && <FibonacciSpiral />}
+      {kind === 'fibonacci-word' && <FibonacciWordFractal />}
     </Canvas>
   )
 }

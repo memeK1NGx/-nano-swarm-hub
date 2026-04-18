@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { Activity, Hammer, Sigma, Palette, Shield, Lock, Cpu } from 'lucide-react'
 import { useHub, type SwarmId } from '../state/store'
 import { cn } from '../utils/cn'
+import { invPhiPow } from '../utils/phi'
 import { SwarmVisualizer } from './SwarmVisualizer'
 import { MetricsStrip } from './MetricsStrip'
 
@@ -58,17 +59,18 @@ export function Layout({ children }: { children: ReactNode }) {
     const text = 'NANO-SWARM HUB'
     const el = titleRef.current
     el.textContent = ''
+    const step = invPhiPow(5)
     const tl = gsap.timeline()
     ;[...text].forEach((_ch, i) => {
       tl.to(
         el,
         {
-          duration: 0.05,
+          duration: step,
           onUpdate: () => {
             el.textContent = text.slice(0, i + 1)
           },
         },
-        i * 0.05,
+        i * step,
       )
     })
   }, [])
