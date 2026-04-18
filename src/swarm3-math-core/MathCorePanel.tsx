@@ -17,9 +17,9 @@ const SAMPLE_PROBLEMS = [
   { label: 'Simplify', expr: 'simplify((x**2-1)/(x-1))' },
   { label: 'Series', expr: 'series(cos(x), x, 0, 8)' },
   { label: 'φ from quadratic', expr: 'x**2 - x - 1 = 0' },
-  { label: 'Binet (F₁₀)', expr: '(((1+sqrt(5))/2)**10 - ((1-sqrt(5))/2)**10) / sqrt(5)' },
-  { label: 'φ continued fraction', expr: 'nsimplify(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1))))))) ' },
-  { label: 'Golden angle', expr: '360/GoldenRatio**2' },
+  { label: 'Binet (F₁₀)', expr: 'simplify((((1+sqrt(5))/2)**10 - ((1-sqrt(5))/2)**10) / sqrt(5))' },
+  { label: 'φ continued fraction', expr: 'nsimplify(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1/(1 + 1)))))))' },
+  { label: 'Golden angle (°)', expr: 'simplify(360/GoldenRatio**2)' },
   { label: 'Fibonacci ratio limit', expr: 'limit(fibonacci(n+1)/fibonacci(n), n, oo)' },
 ]
 
